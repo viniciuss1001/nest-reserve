@@ -1,0 +1,128 @@
+
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Guest {
+  id           String        @id @default(uuid())
+  name         String
+  email        String        @unique
+  phone        String
+  document     String?
+  reservations Reservation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Accommodation {
+  id             String               @id @default(uuid())
+  name           String
+  description    String?
+  capacity       Int
+  basePrice      Float
+  active         Boolean              @default(true)
+
+  reservations   Reservation[]
+  availabilities Availability[]
+  blocks         AccommodationBlock[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Reservation {
+  id              String            @id @default(uuid())
+  guestId         String
+  accommodationId String
+
+  checkIn         DateTime
+  checkOut        DateTime
+  status          ReservationStatus
+  totalPrice      Float
+
+  guest           Guest             @relation(fields: [guestId], references: [id])
+  accommodation   Accommodation     @relation(fields: [accommodationId], references: [id])
+  payment         Payment?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Availability {
+  id              String        @id @default(uuid())
+  accommodationId String
+  date            DateTime
+  isAvailable     Boolean       @default(true)
+
+  accommodation Accommodation @relation(fields: [accommodationId], references: [id])
+
+  @@unique([accommodationId, date])
+}
+
+model Payment {
+  id            String         @id @default(uuid())
+  reservationId String         @unique
+  amount        Float
+  method        PaymentMethod
+  status        PaymentStatus
+
+  reservation Reservation @relation(fields: [reservationId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      UserRole
+  active    Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+}
+
+model AccommodationBlock {
+  id              String        @id @default(uuid())
+  accommodationId String
+  startDate       DateTime
+  endDate         DateTime
+  reason          String?
+
+  accommodation Accommodation @relation(fields: [accommodationId], references: [id])
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+}
+
+enum PaymentMethod {
+  PIX
+  CREDIT_CARD
+  CASH
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum UserRole {
+  ADMIN
+  RECEPTION
+  MANAGER
+}
